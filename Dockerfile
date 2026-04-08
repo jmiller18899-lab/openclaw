@@ -226,6 +226,20 @@ RUN ln -sf /app/openclaw.mjs /usr/local/bin/openclaw \
 
 ENV NODE_ENV=production
 
+# Ensure the volume mount point exists and is writable by the non-root user.
+# Railway volumes are initially root-owned; pre-create the data directory
+# so the node user (uid 1000) can write to it at runtime.
+RUN mkdir -p /data/.openclaw && chown -R node:node /data
+
+# Seed a default config for non-loopback deployments (Railway, Docker with
+# bridge networking, etc.). The gateway requires an explicit origin policy
+# when bound to 0.0.0.0; enable Host-header origin fallback so the gateway
+# can start and serve the /setup wizard and /health probe.
+# Users can override this via the /setup wizard or by editing the config file.
+RUN echo '{ "gateway": { "controlUi": { "dangerouslyAllowHostHeaderOriginFallback": true } } }' \
+      > /data/.openclaw/config.json5 && \
+    chown node:node /data/.openclaw/config.json5
+
 # Security hardening: Run as non-root user
 # The node:24-bookworm image includes a 'node' user (uid 1000)
 # This reduces the attack surface by preventing container escape via root privileges
