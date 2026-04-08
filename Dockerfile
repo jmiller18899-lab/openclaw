@@ -226,6 +226,11 @@ RUN ln -sf /app/openclaw.mjs /usr/local/bin/openclaw \
 
 ENV NODE_ENV=production
 
+# Ensure the volume mount point exists and is writable by the non-root user.
+# Railway volumes are initially root-owned; pre-create the data directory
+# so the node user (uid 1000) can write to it at runtime.
+RUN mkdir -p /data/.openclaw && chown -R node:node /data
+
 # Security hardening: Run as non-root user
 # The node:24-bookworm image includes a 'node' user (uid 1000)
 # This reduces the attack surface by preventing container escape via root privileges
